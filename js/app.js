@@ -550,6 +550,11 @@ function announce(snap, prev) {
   } else if (L.t === "passage" && L.by !== snap.mySeat) {
     bubble(L.by, "Secret passage");
   }
+  // things that happen to you are said out loud: someone's suggestion pulled your token into their
+  // room (your token only changes room on another player's turn when they name you)
+  const mc = snap.mySeat >= 0 ? pub.chars[snap.mySeat] : -1;
+  if (mc >= 0 && pub.turn !== snap.mySeat && pp.pos[mc] && pub.pos[mc] && pub.pos[mc].room != null && pp.pos[mc].room !== pub.pos[mc].room)
+    toast(`${seatName(pub, pub.turn, snap)} moved you to the ${E().rooms[pub.pos[mc].room]}`, 2600);
   // 2 players: you walked into a room with a face-down card (only you see it)
   if (L.peek && (L.t === "move" || L.t === "passage")) {
     if (L.by === snap.mySeat) {

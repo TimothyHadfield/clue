@@ -120,6 +120,7 @@ Animations off adds `html.fx-still` (all CSS animations/transitions off) and tok
 - 2026-10-28 house rules: picked 2-player (official), leftovers face up (2011 box) and quick moves ("Speed Moves", read as "any room"). Not added: suggest from anywhere, accuse only in the centre (reasons in docs/rules-check.md). Practical settings audit: speed, animations, remembered setup, odds and the manual Notepad already exist, so no new ones.
 - 2026-10-28 ladder: 2 players Hard vs Medium 68% (was 50%), Medium vs Easy 75%; face up 4p Hard vs 3 Medium 41.8%, 5p 32.2%; quick 4p 54.3%; Medium vs Easy 76–80% under every option.
 - On narrow phones with 5 or 6 players, the player chips show 2 letters ("Me", "Mu") and hide the card count (it's in the chip's tooltip).
+- 2026-11-25 lessons pass: when another player's suggestion pulls your token into their room, a toast says "Plum moved you to the Conservatory" (it reuses the existing toast and fires whenever your token changes room on someone else's turn, because a computer's suggestion can resolve before the screen ever sees it). Checked in headless WebKit at 393×659 and 1280×720 in 6-player games; npm test passes. Not changed: the end still opens the case-file reveal and then a result sheet over the board (with "Look at board"); that is Tim's call.
 
 ## NOT verified
 - On Tim's real iPhone (only WebKit via phone-view).
