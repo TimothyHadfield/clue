@@ -1,7 +1,7 @@
 # Clue — progress
 
 ## START HERE
-Last updated 2026-10-28 (wave 3: the official 2-player game, Settings → House rules (Leftovers face up, Quick moves), Rules sheet "House rules" + "Videos"; build 14. Before that: guided game never counts in My stats; improve pass: kits, Undo, reveal, replay, achievements, Daily, stronger Hard). Read in this order: this file, CLAUDE.md, docs/rules-check.md, docs/ideas.md, chat.md.
+Last updated 2026-11-27 (fit pass, build 18: notes, hand, picker sized to fit; see Status). Before: 2026-10-28 (wave 3: the official 2-player game, Settings → House rules (Leftovers face up, Quick moves), Rules sheet "House rules" + "Videos"; build 14. Before that: guided game never counts in My stats; improve pass: kits, Undo, reveal, replay, achievements, Daily, stronger Hard). Read in this order: this file, CLAUDE.md, docs/rules-check.md, docs/ideas.md, chat.md.
 Live: https://timothyhadfield.github.io/clue/ · Repo: https://github.com/TimothyHadfield/clue
 
 ## Goal right now
@@ -24,6 +24,7 @@ Tim: "add risk, clue, battleship, connect four, stratego, clue, checkers, pandem
 | Visibility pass 2026-10-21 | done: board as big as the screen allows (phone 334→373 px wide, 320 px phone 248→300, landscape 308→363 with the tabs as a left rail, laptop 545→656 with the hand moved under the sheet). Zoom (js/zoom.js, SVG viewBox so taps stay exact): your move auto-zooms to the reachable area when squares are under 22 px; not your move, tap a room to look closer, tap again or the corner button for the whole board; pinch, drag, mouse wheel. Bigger weapons, room names, room odds. Check: `node tools/vis.mjs <url> [--engine chrome]` (25 screens) |
 | Improve pass 2026-10-27 | done: shared kits copied in (guided first game + rules sheet `_coach`, My stats / achievements / Daily `_profile`, install + offline `_pwa`, fx.js re-synced). Undo vs computers (6 deep, not in the Daily), case-file reveal scene (js/reveal.js), end-of-game Replay (frames saved with the game), 10 achievements + level ratings (js/clue-profile.js), guided game + rules (js/tutorial.js), suspect cards each get a prop. Hard stronger (see Decisions). Check: `node tools/improve.mjs <url> [--desktop] [--shots dir]` (5 checks), `node tools/pwa-check.mjs` (18) |
 | Wave 3 2026-10-28 | done: **2 players** (official H2016/H2023 rules: 4 cards face down in 4 rooms, walk in to look once; board card-back markers, notes "Rm" column), **Settings → House rules** (Leftovers face up: 4/5 players get equal hands, spares shown, notes "Up" column; Quick moves: no dice, go to any room), both off by default and never in the Daily/guided game, also online. Rules sheet gains "House rules" and "Videos" (4 YouTube links, oembed-checked). Ladder per option in data/strength.json `house`. Checks: `tests/house.test.js`, `tests/house.browser.mjs` (both in `npm test`), `node tools/two-browsers.mjs <url> --two` (online 2-player quick) |
+| Fit pass 2026-11-27 | done: notes rows packed so all 21 cards show without scrolling on 393x659 / laptops (were 11/21 phone, 10-12/21 laptop); log takes the space left and scrolls inside; marks 11→12 px at 320; picker no longer cuts names at 320 and fits sideways without scrolling (was 16 px over); 5-6 cards sideways go in two rows, laptop hand shrinks to share the column (names were 30-38% covered). Check: `node tests/fit-ui.mjs <url> [--shots dir]` (10 screens, failed 10/10 on the old code) |
 | Edge pass 2026-10-20 | done: 47 weird situations listed and tested, 12 failed, all fixed (table below). Checks: `tests/edge.test.js` (engine), `node tools/edge.mjs <url>` (24 browser checks), `node tools/edge-online.mjs <url>` (3 browsers online) |
 
 ## Edge pass (2026-10-20): weird situations
@@ -122,7 +123,11 @@ Animations off adds `html.fx-still` (all CSS animations/transitions off) and tok
 - On narrow phones with 5 or 6 players, the player chips show 2 letters ("Me", "Mu") and hide the card count (it's in the chip's tooltip).
 - 2026-11-25 lessons pass: when another player's suggestion pulls your token into their room, a toast says "Plum moved you to the Conservatory" (it reuses the existing toast and fires whenever your token changes room on someone else's turn, because a computer's suggestion can resolve before the screen ever sees it). Checked in headless WebKit at 393×659 and 1280×720 in 6-player games; npm test passes. Not changed: the end still opens the case-file reveal and then a result sheet over the board (with "Look at board"); that is Tim's call.
 
+- 2026-11-27 fit pass: phone hand card names stay 7.5-8.7 px (cards are 48-55 px wide so 6 fit across with the board at full size; bigger names would mean bigger cards or a smaller board: Tim's call). Laptop names 10-12 px. The fit test's phone floor is "never smaller than before".
+- 2026-11-27 sideways phone (`max-width:899px and min-aspect-ratio:4/3`): 5-6 hand cards are two fans of rows (`.hand.rows2 .hrow`, renderHand in app.js); laptop `--n` on #hand sizes cards by count.
+
 ## NOT verified
+- Fit pass (2026-11-27): only headless WebKit; 6 human players with 20-char names online not rendered (chips abbreviate per the decision above).
 - On Tim's real iPhone (only WebKit via phone-view).
 - Sounds were never heard by a person: headless WebKit has no Web Audio; Chrome headless counted 198 plays in one bot game. Confetti checked in Chrome (headless WebKit runs only ~2 frames/s).
 - Real-table look: deal/turn-up animations only seen in headless Chrome stills (WebKit runs ~2 fps); exact real Clue card size not confirmed (57x89 used).

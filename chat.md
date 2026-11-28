@@ -65,3 +65,9 @@
 - **Open:** see progress.md NOT verified.
 
 ## 2026-10-28 — wave 3 kit sweep (builder A2): game-coach 1.2.0 + game-pwa 1.4.0 copied, offer `place:"auto"` avoiding Deal, local offer/link CSS dropped; `npm test` green, pwa-check 18/18, offer/settings rect checks pass at 393/320/659×393.
+
+## 2026-11-27: fit pass (builder, manager's fit brief)
+- **Asked:** Tim: "making sure the user can actually see the full screen and everything are a really common problem. Could you go through every game..." Scope: spacing/sizing/fit only.
+- **Built:** notes rows packed tight (all 21 on screen at 393x659 and laptops), log fills the rest and scrolls; 320 px marks 12 px and picker chips wrap instead of cutting names; sideways picker fits; 5-6 hand cards sideways in two rows; laptop hand sized by card count. style.css v13, pwa data-version 18.
+- **Verified:** new `tests/fit-ui.mjs` (WebKit, 6-player and 3-player-6-card late games, 5 sizes): 10/10 FAIL on main, 10/10 PASS after. `npm test` all passed, tools/vis.mjs 25/25, tools/edge.mjs 24/24.
+- **Open:** phone hand names 7.5-8.7 px (Tim's call: bigger cards vs board size).
