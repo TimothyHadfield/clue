@@ -350,10 +350,10 @@ function fxCtx(snap) {
       if (!FX.settings.animations || !gameEl) return;
       const src = $(".envelope", gameEl) || $("#bw", gameEl);
       const b = src.getBoundingClientRect(), ex = b.left + b.width / 2, ey = b.top + b.height / 2;
-      const hr = $("#hand", gameEl).getBoundingClientRect();
       const sp = FX.settings.animSpeed === "fast" ? 0.55 : 1;
       const T = (x, y, r, s, ry) => `perspective(800px) translate(${x}px, ${y}px) rotate(${r}deg) scale(${s}) rotateY(${ry}deg)`;
       $$("#hand .cardf", gameEl).forEach((c, i) => {
+        const hr = c.parentElement.getBoundingClientRect();   // the hand, or its row when held in two rows
         const v = (k) => parseFloat(c.style.getPropertyValue(k)) || 0;
         const x = v("--x"), y = v("--y"), r = v("--r"), w = c.offsetWidth, h = c.offsetHeight;
         const sx = ex - (hr.left + w / 2), sy = ey - (hr.bottom - h / 2);
@@ -641,17 +641,28 @@ function renderBar(snap) {
   if (ph === "start" && settings.odds && !pub.opts.quick) reachOdds(pub, place);
 }
 // your hand: held as a fan of real cards along the bottom edge (rebuilt only when the cards change)
-let handKey = "", handApi = null;
+let handKey = "", handApi = [];
+// phone on its side: the hand column is narrow but tall, so 5-6 cards are held in two rows instead of covering each other's names
+const handRowsMQ = window.matchMedia("(max-width: 899px) and (min-aspect-ratio: 4/3)");
+handRowsMQ.addEventListener("change", () => { handKey = ""; if (snapNow && snapNow.pub && gameEl) renderHand(snapNow); });
 function renderHand(snap) {
   const el = $("#hand", gameEl);
   if (!el) return;
   const cards = snap.mySeat >= 0 && snap.mine ? snap.mine.hand : [];
-  const key = settings.edition + "|" + cards.join();
+  const rows = handRowsMQ.matches && cards.length >= 5 ? 2 : 1;
+  const key = settings.edition + "|" + cards.join() + "|" + rows;
   if (key === handKey) return;
   handKey = key;
-  if (handApi && handApi.disconnect) handApi.disconnect();
-  handApi = window.TABLE.fan(el, cards.map((c) => `<div class="cardf tbl-card" data-c="${c}">${cardSvg(settings.edition, c)}${cardBackHtml()}</div>`),
-    { pick: false, lift: 0, spread: 0.93, arc: 0.5, maxRot: 7 });
+  handApi.forEach((a) => a && a.disconnect && a.disconnect());
+  el.style.setProperty("--n", Math.max(3, cards.length));   // laptop: a big hand shares the column (style.css)
+  const html = (c) => `<div class="cardf tbl-card" data-c="${c}">${cardSvg(settings.edition, c)}${cardBackHtml()}</div>`;
+  const opts = { pick: false, lift: 0, spread: 0.93, arc: 0.5, maxRot: 7 };
+  el.classList.toggle("rows2", rows === 2);
+  if (rows === 1) { handApi = [window.TABLE.fan(el, cards.map(html), opts)]; return; }
+  el.classList.remove("tbl-fan"); el.style.height = "";
+  el.innerHTML = `<div class="hrow"></div><div class="hrow"></div>`;
+  const k = Math.ceil(cards.length / 2);
+  handApi = [window.TABLE.fan(el.children[0], cards.slice(0, k).map(html), opts), window.TABLE.fan(el.children[1], cards.slice(k).map(html), opts)];
 }
 function dice(roll) { return roll ? `<span class="dice">${roll.dice.map(dieHtml).join("")}</span>` : ""; }
 
