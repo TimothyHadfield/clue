@@ -1,6 +1,7 @@
 # Clue — progress
 
 ## START HERE
+2026-12-01 (build 19): the end result sits under the board (phone) or beside it (laptop, sideways), `seatEnd()` in app.js; board covered 38-90% before, 0% now at 5 sizes. The flaky test was the solver speed limit on the wall clock (3062 ms under load vs a 3000 limit, about 600 ms idle): it now counts CPU time.
 Last updated 2026-11-27 (fit pass, build 18: notes, hand, picker sized to fit; see Status). Before: 2026-10-28 (wave 3: the official 2-player game, Settings → House rules (Leftovers face up, Quick moves), Rules sheet "House rules" + "Videos"; build 14. Before that: guided game never counts in My stats; improve pass: kits, Undo, reveal, replay, achievements, Daily, stronger Hard). Read in this order: this file, CLAUDE.md, docs/rules-check.md, docs/ideas.md, chat.md.
 Live: https://timothyhadfield.github.io/clue/ · Repo: https://github.com/TimothyHadfield/clue
 

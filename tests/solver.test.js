@@ -137,9 +137,9 @@ test("speed: real mid-game knowledge for 3..6 players solves fast", () => {
       if (h.length) facts.push({ t: "some", p: h[0], cards: tr });
       for (let p = 1; p < n; p++) if (!tr.some((c) => deal.owner[c] === p) && rng() < 0.3) for (const c of tr) facts.push({ t: "not", p, c });
     }
-    const t0 = performance.now();
+    const t0 = process.cpuUsage(); // CPU time, not the clock: on a busy machine the clock ran past 3 s (the old flaky failure)
     const s = solve(n, deal.sizes, facts, { budget: 4e5 });
-    const ms = performance.now() - t0;
+    const u = process.cpuUsage(t0), ms = (u.user + u.system) / 1000;
     worst = Math.max(worst, ms);
     assert.ok(s.ok, "true deal is consistent");
     if (!s.exact) estimated++;

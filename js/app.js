@@ -929,7 +929,20 @@ function gameOver(snap) {
     <div class="stack" style="gap:3px">${hands}${extraCards(pub)}</div>
     <div class="row" style="justify-content:flex-end;margin-top:10px">${canReplay() ? `<button class="btn" id="replay">Replay</button>` : ""}<button class="btn" data-close>Look at board</button><button class="btn primary" id="again">New game</button></div>`,
     (el) => { $("[data-close]", el).onclick = closeSheet; const rb = $("#replay", el); if (rb) rb.onclick = () => { closeSheet(); startReplay(); }; $("#again", el).onclick = () => { closeSheet(); store.del("local"); if (snap.mode === "online" && online) online.leave(); setupView(); }; });
+  seatEnd();
 }
+/** The result sits beside the board (laptop, sideways) or under it (phone), so the board stays in view. */
+function seatEnd() {
+  const o = $("#overlay"), s = $(".sheet", o), b = $("svg.board");
+  if (!s || !b || !$("#again", o)) return;
+  const r = b.getBoundingClientRect(), right = innerWidth - r.right, below = innerHeight - r.bottom;
+  o.classList.remove("end-side", "end-under");
+  if (right < 200 && below < 180) return; // no room anywhere: the usual sheet
+  const side = right >= 200;
+  o.classList.add(side ? "end-side" : "end-under");
+  s.style.setProperty("--end", Math.floor(side ? right - 12 : below - 4) + "px");
+}
+addEventListener("resize", seatEnd);
 
 /** Game over: the 2-player room cards and the face-up leftovers, after the hands. */
 function extraCards(pub) {

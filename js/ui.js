@@ -26,6 +26,7 @@ export function takeOwnBack() { if (ownBacks > 0) { ownBacks--; return true; } r
 export function sheet(html, onOpen) {
   const o = $("#overlay");
   o.innerHTML = `<div class="sheet">${html}</div>`;
+  o.classList.remove("end-side", "end-under");
   o.classList.add("on");
   o.dataset.lock = "";
   o.onclick = (e) => { if (e.target === o && o.dataset.lock !== "1") closeSheet(); };
@@ -37,7 +38,7 @@ export function sheetOpen() { return $("#overlay").classList.contains("on"); }
 export function closeSheet(fromBack) {
   const o = $("#overlay");
   const was = o.classList.contains("on");
-  o.classList.remove("on"); o.innerHTML = ""; o.dataset.lock = "";
+  o.classList.remove("on", "end-side", "end-under"); o.innerHTML = ""; o.dataset.lock = "";
   if (was && fromBack !== true) popLayer();
 }
 export const pct = (p) => (p >= 0.9995 ? "100%" : p <= 0.0005 ? "0%" : p < 0.01 ? "<1%" : Math.round(p * 100) + "%");
