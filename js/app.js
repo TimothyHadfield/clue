@@ -1067,6 +1067,7 @@ function getOnline() {
   return online;
 }
 function onlineView() {
+  if (COACH) COACH.closeOffer(); // the first-visit card must not cover the online form or the room code
   if (room && room.close) room.close();
   room = null; gameEl = null; view = "onlineForm";
   pushLayer("online");
@@ -1098,6 +1099,7 @@ function onlineView() {
   };
 }
 function lobbyView(snap) {
+  if (COACH) COACH.closeOffer();
   gameEl = null; view = "lobby";
   const chars = (snap.options && snap.options.chars) || [];
   play.innerHTML = `<div class="setup-wrap"><div class="panel stack" style="text-align:center">
