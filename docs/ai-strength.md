@@ -11,7 +11,9 @@ Clue is a hidden-information race. Deduction can already be made exact: `js/solv
 Not researched this pass (15-minute window before a usage reset). Known prior art to read next: information-gain question choice for Clue (expected entropy reduction over consistent deals), and constraint/SAT Clue solvers.
 
 ## 4. Measured results
-See the bottom of this file once runs finish.
+2026-12-01, 4 players, 100 games each, Hard vs 3 baseline Hard (fair share 25%):
+- baseline vs baseline (fairness check): 26.0% (95% CI 17.4-34.6), 30.4 turns to the winning accusation. The arena is fair.
+- accuse at 55% instead of 70% (`CLUE_SURE=0.55`): 28.0% (19.2-36.8), 29.1 turns. Not a clear gain; nothing shipped.
 
 ## 5. Next step toward perfect
 1. Accuse timing that depends on the race: accuse lower than 70% when a rival's beliefs (estimable from public info) look close to solved.
