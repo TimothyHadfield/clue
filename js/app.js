@@ -13,7 +13,7 @@ import { LEVELS } from "./ai.js";
 import { initNotepad, refreshNotepad } from "./notepad.js";
 import { $, $$, esc, store, settings, saveSettings, toast, sheet, closeSheet, sheetOpen, pushLayer, popLayer, takeOwnBack, pct, heat, help, askSolver } from "./ui.js";
 import { initLearn } from "./learn.js";
-import { LEVELS as PF_LEVELS, achievements, result as pfResult, DAILY } from "./clue-profile.js";
+import { LEVEL_IDS, LEVELS as PF_LEVELS, achievements, result as pfResult, DAILY, LOG, logDetails } from "./clue-profile.js?v=21";
 import { tutorialSteps, rulesSheet, TUTORIAL } from "./tutorial.js";
 import { revealScene } from "./reveal.js";
 const Profile = window.Profile, COACH = window.COACH;
@@ -75,7 +75,7 @@ function localRoom({ seats, options, state, meta, rng, dealRng }) {
   };
   const track = () => {
     if (st.turn === humanSeat && st.phase === "start" && meta.myTurnNo !== st.turnNo) { meta.myTurnNo = st.turnNo; meta.myTurns++; }
-    if (settings.odds) meta.oddsUsed = true;
+    if (oddsOn()) meta.oddsUsed = true;
   };
   const snap = () => {
     const over = game.isOver(st);
@@ -114,7 +114,7 @@ function localRoom({ seats, options, state, meta, rng, dealRng }) {
       emit(); return { ok: true };
     },
     /** Undo (vs computers, not in the Daily): back to just before your last move. Counts as help. */
-    canUndo() { return !closed && !meta.daily && undos.length > 0 && !game.isOver(st); },
+    canUndo() { return !closed && !meta.daily && !isChal() && undos.length > 0 && !game.isOver(st); },
     undo() {
       if (!this.canUndo()) return false;
       const u = undos.pop();
@@ -136,11 +136,42 @@ const play = $("#tab-play");
 let room = null, online = null, snapNow = null, prevPub = null, gameEl = null;
 let notes = null, notesKey = "", ranked = null, rankKey = "";
 let myQuestions = []; // {got, best} bits for each of your suggestions
+let leftNow = null;   // answers your notes still allow (the last count before the game ended)
+// ---- the game log (shared kit js/profile.js) follows the table: opens the record, or carries it on after a reload (repeats are ignored)
+const slotNow = () => (snapNow && snapNow.mode === "online" ? "online" : "g");
+const isChal = () => !!Profile && !!snapNow && !!snapNow.pub && !(snapNow.mode === "local" && room && room.meta && room.meta.tutorial) && Profile.isChallenge(slotNow());
+const oddsOn = () => settings.odds && !isChal();
+const myQuality = () => (myQuestions.length ? myQuestions.reduce((a, x) => a + (x.best > 0 ? x.got / x.best : 1), 0) / myQuestions.length : null);
+function variantOf(o) {
+  const k = Object.keys(RULESETS).find((r) => RULESETS[r].dice === o.dice && !!RULESETS[r].stay === !!o.stay && !!RULESETS[r].upTo === !!o.upTo);
+  return [k && RULESETS[k].label || "Clue", o.faceUp ? "face up" : "", o.quick ? "quick moves" : ""].filter(Boolean).join(", ");
+}
+function logSync(snap) {
+  if (!Profile) return;
+  try {
+    const on = snap && snap.mode === "online";
+    if (!on && !localStorage.getItem("online.clue")) Profile.settle(false, "online");
+    if (on) {
+      const pub = snap.pub, me = snap.mySeat;
+      if (me < 0) return;
+      if (store.get("qcode", null) !== snap.code) { myQuestions = []; store.set("questions", myQuestions); store.set("qcode", snap.code || ""); leftNow = null; }
+      if (!pub.over) Profile.begin({ slot: "online", key: snap.code, mode: "online", players: pub.n, seat: me + 1, variant: variantOf(pub.opts), opp: snap.seats.filter((x) => x.kind !== "human").map(() => LEVEL_IDS[(pub.opts.levels || [])[0]]) });
+      else if (Profile.openGame("online")) Profile.recordResult({ mode: "online", level: null, won: pub.winner === me, log: Object.assign(logDetails(pub, me, { quality: myQuality(), left: leftNow }), { slot: "online" }) });
+      return;
+    }
+    if (!room || !snap || (room.meta && room.meta.tutorial)) { if (!store.get("local", null) || (room && room.meta && room.meta.tutorial)) Profile.settle(false); return; }
+    const st = room.state, m = room.meta;
+    if (st.over) return;
+    const lv = (st.opts.levels || []).map((l) => LEVEL_IDS[l]);
+    Profile.begin({ key: m.id, mode: "computer", level: lv[snap.mySeat], players: st.n, seat: snap.mySeat + 1, variant: variantOf(st.opts), opp: lv.filter((l, i) => i !== snap.mySeat), daily: !!m.daily, challenge: m.fresh ? undefined : false });
+  } catch (e) { /* stats never break the game */ }
+}
 let animating = Promise.resolve();
 let view = "setup";   // setup | onlineForm | lobby | game
 
 function setupView() {
   room = null; snapNow = null; prevPub = null; gameEl = null; view = "setup";
+  logSync(null);
   const n = settings.players;
   const used = suspectsFor(n, settings.me);
   play.innerHTML = `<div class="setup-wrap">
@@ -150,6 +181,7 @@ function setupView() {
       <div><div class="label">You are</div><div class="who" id="pme">${[0, 1, 2, 3, 4, 5].map((s) => `<button data-s="${s}" class="${s === settings.me ? "on" : used.includes(s) ? "" : "off"}">${pawnSvg(s, 30)}${E().short[s]}</button>`).join("")}</div></div>
       <div><div class="label">Computers ${help("How strong are they?", "Easy only crosses off cards it is shown. Medium reasons like a careful player with a pencil. Hard counts every possible deal and asks the question that teaches it the most. Win rates are on the Learn tab.")}</div>
         <div class="seg" id="plv">${LEVELS.map((l, i) => `<button data-l="${i}" class="${i === settings.level ? "on" : ""}">${l}</button>`).join("")}</div></div>
+      ${Profile ? Profile.challengeHTML() : ""}
       <button class="btn primary" id="go" style="min-height:50px;font-size:17px">Deal</button>
       <div class="row two"><button class="btn" id="goDaily">Daily game</button><button class="btn" id="goOnline">Play online</button></div>
     </div>
@@ -231,7 +263,7 @@ function startLocal(resume, how = {}) {
   room = null; snapNow = null; prevPub = null; gameEl = null;
   let seats, options, state = null, meta = null, rng = null, dealRng = null;
   if (resume && resume.state) {
-    seats = resume.seats; state = resume.state; options = state.opts; meta = resume.meta || null;
+    seats = resume.seats; state = resume.state; options = state.opts; meta = resume.meta || null; leftNow = meta && meta.left || null;
     if (meta && meta.tutorial) rng = COACH.rng(TUTORIAL.seed + state.turnNo * 7919 + state.log.length);
   } else {
     const n = how.daily ? DAILY.players : how.tutorial ? TUTORIAL.players : settings.players;
@@ -241,7 +273,8 @@ function startLocal(resume, how = {}) {
     options = gameOptions(chars, how.daily ? { level: DAILY.level, rules: DAILY.rules } : how.tutorial ? { level: TUTORIAL.level, rules: TUTORIAL.rules } : {});
     myQuestions = [];
     store.set("questions", myQuestions);
-    meta = { daily: how.daily || null, tutorial: !!how.tutorial, helped: !!how.tutorial };
+    leftNow = null; store.del("qcode");
+    meta = { daily: how.daily || null, tutorial: !!how.tutorial, helped: !!how.tutorial, fresh: true };
     if (how.daily) dealRng = Profile.daily.rng(how.daily);
     if (how.tutorial) rng = COACH.rng(TUTORIAL.seed);
   }
@@ -294,10 +327,11 @@ function recordLocal(turnNo, env, won, meta, st) {
   store.set("record", rec);
   store.set(k, true);
   if (!Profile || !meta || !st) return;
-  const q = myQuestions.length ? myQuestions.reduce((a, x) => a + (x.best > 0 ? x.got / x.best : 1), 0) / myQuestions.length : null;
+  const q = myQuality();
   const lv = (st.opts.levels || []).find((l, i) => st.kinds && st.kinds[i] === "computer");
   const r = pfResult({ won, level: lv != null ? lv : (st.opts.levels || [])[0], helped: meta.helped || meta.tutorial, daily: !!meta.daily, players: st.n,
     myTurns: meta.myTurns, quality: q, oddsOff: !meta.oddsUsed, hunch: meta.hunch });
+  r.log = Object.assign(logDetails(st, Math.max(0, (st.kinds || []).indexOf("human")), { myTurns: meta.myTurns, quality: q, left: leftNow || meta.left }), { variant: variantOf(st.opts) }, st.over ? {} : { abort: true });
   try { Profile.recordResult(meta.daily ? Object.assign(r, { date: meta.daily }) : r); } catch (e) { /* stats never break the game */ }
   paintMe();
 }
@@ -307,6 +341,7 @@ function onSnap(snap) {
   if (snap.status === "lobby") { lobbyView(snap); return; }
   if (!snap.pub) {
     if (view === "onlineForm" || view === "setup") return;   // a failed join keeps the form and what you typed
+    if (Profile && (snap.status === "closed" || snap.status === "left")) Profile[snap.status === "closed" ? "cancel" : "abandon"]("online");
     if (snap.status === "closed") toast("The room was closed", 3000);
     if (snap.status === "left") toast("The host gave your seat to a computer", 3500);
     if (snap.status === "closed" || snap.status === "left" || snap.status === "none") setupView();
@@ -316,6 +351,7 @@ function onSnap(snap) {
   const first = !gameEl || snapNow && snapNow.pub && snapNow.pub.n !== snap.pub.n;
   const prev = snapNow;
   snapNow = snap;
+  logSync(snap);
   // a Suggest sheet left open after your suggestion went through (online lag) has nothing left to do
   const sug = $("#overlay.on .sheet[data-for='suggest']");
   if (sug && !(snap.myTurn && (snap.pub.phase === "suggest" || (snap.pub.phase === "start" && canSuggestHere(snap.pub))))) closeSheet();
@@ -514,7 +550,7 @@ function renderPlayers(snap) {
     return `<div class="${cls}${away ? " away" : ""}" data-seat="${i}" title="${esc(full)} · ${n} cards"${ctl}>${backs}<span class="plate"><i style="background:${SUSPECT_COLORS[c]}"></i><span class="nm">${esc(label)}${away ? " ·off" : ""}</span></span></div>`;
   };
   $("#players").innerHTML = others.map(seat).join("") + `<button class="notepad-btn" id="notesBtn" aria-label="Notes"><span>Notes</span></button>`;
-  $("#meSeat").innerHTML = snap.mySeat >= 0 ? seat(snap.mySeat) : "";
+  $("#meSeat").innerHTML = (snap.mySeat >= 0 ? seat(snap.mySeat) : "") + (isChal() ? Profile.markHTML(slotNow()) : "");
   $("#notesBtn").onclick = () => { gameEl.classList.add("notesopen"); pushLayer("notes"); };
   $$("#players [data-away]").forEach((el) => (el.onclick = () => handOver(+el.dataset.seat)));
   if (snap.mode === "online") watchAway(snap);
@@ -605,7 +641,7 @@ function renderBar(snap) {
     if (canPassage(pub)) acts += `<button class="btn" id="bPass">Passage → ${esc(E().rooms[PASSAGE[place.room]])}</button>`;
     if (canSuggestHere(pub)) acts += `<button class="btn warm" id="bSug">Suggest here</button>`;
     acts += `<button class="btn" id="bAcc">Accuse</button>`;
-    if (settings.odds && !pub.opts.quick) msg += ` <span class="sub" id="reachOdds"></span>`;
+    if (oddsOn() && !pub.opts.quick) msg += ` <span class="sub" id="reachOdds"></span>`;
   } else if (ph === "move") {
     msg = `${dice(pub.roll)} <span>Pick a lit square or room</span>`;
     acts = `<button class="btn" id="bAcc">Accuse</button>`;
@@ -638,7 +674,7 @@ function renderBar(snap) {
   on("bNew", () => { if (snap.mode === "local" && room && room.meta && pub.reveal) recordLocal(pub.turnNo, pub.reveal.env, pub.winner === me, room.meta, room.state); store.del("local"); if (room && room.close) room.close(); if (online && snap.mode === "online") online.leave(); setupView(); });
   on("bSum", () => gameOver(snap));
   if (ph === "disprove" && !$("#overlay").classList.contains("on")) showSheet(snap);
-  if (ph === "start" && settings.odds && !pub.opts.quick) reachOdds(pub, place);
+  if (ph === "start" && oddsOn() && !pub.opts.quick) reachOdds(pub, place);
 }
 // your hand: held as a fan of real cards along the bottom edge (rebuilt only when the cards change)
 let handKey = "", handApi = [];
@@ -674,7 +710,7 @@ function reachOdds(pub, place) {
   let p = 0;
   for (let t = 1; t < dist.length; t++) if (dist[t]) { const m = reach(place, t, blocked); if (m.rooms.some((x) => x.room !== pub.startRoom)) p += dist[t]; }
   const el = $("#reachOdds");
-  if (el) el.innerHTML = !settings.odds ? "" : `Room this roll: <b style="color:${heat(p)}">${pct(p)}</b>`;
+  if (el) el.innerHTML = !oddsOn() ? "" : `Room this roll: <b style="color:${heat(p)}">${pct(p)}</b>`;
 }
 
 /** Best question / Best guess are hints: the game is then counted "with help", not rated. */
@@ -768,7 +804,7 @@ function renderHighlights(snap) {
   }
   // case-file odds for each room, written under the room name
   $$(".roomodds", svg).forEach((x) => x.remove());
-  if (settings.odds && notes && notes.prob) {
+  if (oddsOn() && notes && notes.prob) {
     const n = pub.n;
     ROOMS.forEach((R, k) => {
       const p = notes.prob[12 + k][n];
@@ -798,6 +834,7 @@ function updateNotes(snap) {
     r.prob = toTable(r.prob, K.pile);   // case file at column n, the pile (if any) at n + 1
     try { notesEffects(r, snap); } catch (e) {}
     notes = r;
+    if (snapNow && snapNow.pub && !snapNow.pub.over) { leftNow = r.envCount; if (room && room.meta) room.meta.left = leftNow; }
     if (r.ranked) { ranked = r.ranked; rankKey = key + roomNow; }
     if (snapNow) { drawNotes(snapNow); renderHighlights(snapNow); }
   });
@@ -820,26 +857,26 @@ function drawNotes(snap) {
       const mine = snap.mine.hand.includes(c);
       rows += `<tr class="${pe > 0.9995 ? "solved" : ""} ${mine ? "mine" : ""}"><td class="nm">${esc(cname(c))}</td>` +
         pub.chars.map((_, p) => cellMark(notes.prob[c][p])).join("") + (pileCol ? cellMark(notes.prob[c][n + 1] || 0) : "") +
-        `<td class="env" style="color:${pe === 0 ? "#5d6478" : heat(pe)}">${pe === 0 ? "✗" : pe > 0.9995 ? "✓" : settings.odds ? pct(pe) : ""}</td></tr>`;
+        `<td class="env" style="color:${pe === 0 ? "#5d6478" : heat(pe)}">${pe === 0 ? "✗" : pe > 0.9995 ? "✓" : oddsOn() ? pct(pe) : ""}</td></tr>`;
     }
   }
   el.innerHTML = `<table><thead><tr><th style="text-align:left">Card</th>${cols}<th>File</th></tr></thead><tbody>${rows}</tbody></table>`;
   const top = notes.env[0];
   const envl = $("#envline");
-  if (envl && top) envl.innerHTML = `<div class="row between" style="font-size:13px"><span>Best guess: <b>${top.cards.map(sname).join(" · ")}</b></span>${settings.odds ? `<b style="color:${heat(top.p)}">${pct(top.p)}</b>` : ""}</div><div class="muted" style="font-size:12px">${notes.envCount} answers still possible${notes.exact ? "" : " (estimated)"}</div>` +
+  if (envl && top) envl.innerHTML = `<div class="row between" style="font-size:13px"><span>${isChal() ? "" : `Best guess: <b>${top.cards.map(sname).join(" · ")}</b>`}</span>${oddsOn() ? `<b style="color:${heat(top.p)}">${pct(top.p)}</b>` : ""}</div><div class="muted" style="font-size:12px">${notes.envCount} answers still possible${notes.exact ? "" : " (estimated)"}</div>` +
     (pub.faceUp && pub.faceUp.length ? `<div class="faceup">Face up: <b>${pub.faceUp.map(sname).join(" · ")}</b></div>` : "");
 }
 function cellMark(p) {
   if (p > 0.9995) return `<td><span class="y">✓</span></td>`;
   if (p < 0.0005) return `<td><span class="x">✗</span></td>`;
-  return `<td style="color:#c9cede">${settings.odds ? pct(p) : ""}</td>`;
+  return `<td style="color:#c9cede">${oddsOn() ? pct(p) : ""}</td>`;
 }
 
 // ------------------------------------------------------------------ sheets: suggest / accuse / show
 function chip(c, on, extra = "") {
   const p = notes ? notes.prob[c][snapNow.pub.n] : null;
   const icon = c < 6 ? `<i class="dot" style="background:${SUSPECT_COLORS[c]}"></i>` : c < 12 ? weaponSvg(c - 6, 15) : roomSvg(c - 12, 15);
-  const odds = settings.odds && p != null ? `<span class="pc" style="color:${p === 0 ? "#6b7287" : heat(p)}">${p === 0 ? "✗" : pct(p)}</span>` : "";
+  const odds = oddsOn() && p != null ? `<span class="pc" style="color:${p === 0 ? "#6b7287" : heat(p)}">${p === 0 ? "✗" : pct(p)}</span>` : "";
   return `<button class="chip ${on ? "on" : ""} ${p === 0 ? "no" : ""} ${extra}" data-c="${c}">${icon}<span>${esc(sname(c))}</span>${odds}</button>`;
 }
 function suggestSheet(snap) {
@@ -854,16 +891,17 @@ function suggestSheet(snap) {
     <div class="row"><button class="btn" id="sBest" ${best ? "" : "disabled"}>Best question</button>${help("Best question", "For every suspect and weapon you could name here, the notes work out what each player might show you and how much that would narrow down the case file, in bits. One bit halves the possible answers. The star is the most informative question.")}<span class="grow"></span><button class="btn primary" id="sGo" disabled>Suggest</button></div>`);
   el.dataset.for = "suggest";   // onSnap closes it once suggesting is over (a second tap while online lags)
   const draw = () => {
-    const bS = best && best.cards[0], bW = best && best.cards[1];
+    const bS = best && !isChal() && best.cards[0], bW = best && !isChal() && best.cards[1];
     $("#cs", el).innerHTML = [0, 1, 2, 3, 4, 5].map((c) => chip(c, c === pickS, c === bS ? "best" : "")).join("");
     $("#cw", el).innerHTML = [6, 7, 8, 9, 10, 11].map((c) => chip(c, c === pickW, c === bW ? "best" : "")).join("");
     $$("#cs .chip", el).forEach((b) => (b.onclick = () => { pickS = +b.dataset.c; draw(); }));
     $$("#cw .chip", el).forEach((b) => (b.onclick = () => { pickW = +b.dataset.c; draw(); }));
     $("#sGo", el).disabled = pickS < 0 || pickW < 0;
     const bits = pickS >= 0 && pickW >= 0 ? bitsOf(pickS, pickW) : null;
-    $("#qinfo", el).innerHTML = bits != null && best ? `This question is worth <b style="color:${heat(best.bits ? bits / best.bits : 1)}">${bits.toFixed(2)} bits</b> (best ${best.bits.toFixed(2)})` : best ? `Best here: ${best.cards.slice(0, 2).map(sname).join(" + ")} — ${best.bits.toFixed(2)} bits` : "";
+    if (!isChal()) $("#qinfo", el).innerHTML = bits != null && best ? `This question is worth <b style="color:${heat(best.bits ? bits / best.bits : 1)}">${bits.toFixed(2)} bits</b> (best ${best.bits.toFixed(2)})` : best ? `Best here: ${best.cards.slice(0, 2).map(sname).join(" + ")} — ${best.bits.toFixed(2)} bits` : "";
   };
   draw();
+  if (isChal()) { $("#sBest", el).hidden = true; const h = $("#sBest", el).nextElementSibling; if (h && h.id !== "sGo") h.hidden = true; }   // no hints in a challenge game
   $("#sBest", el).onclick = () => { if (best) { usedHelp(); pickS = best.cards[0]; pickW = best.cards[1]; draw(); } };
   let sent = false;
   $("#sGo", el).onclick = () => {
@@ -890,10 +928,11 @@ function accuseSheet(snap) {
       const ruledOut = pick.some((c) => notes.prob[c][snapNow.pub.n] === 0);
       const low = notes.env.length ? notes.env[notes.env.length - 1].p : 0;
       const txt = m ? `<b style="color:${heat(m.p)}">${pct(m.p)}</b>` : ruledOut || notes.envCount <= notes.env.length ? `<b style="color:${heat(0)}">0%</b> — your notes rule it out` : `<b style="color:${heat(low)}">under ${pct(low)}</b>`;
-      $("#ainfo", el).innerHTML = settings.odds || ruledOut ? `Chance this is right: ${txt}` : "";
+      $("#ainfo", el).innerHTML = oddsOn() || ruledOut ? `Chance this is right: ${txt}` : "";
     } else $("#ainfo", el).innerHTML = "";
   };
   draw();
+  if (isChal()) $("#aTop", el).hidden = true;
   $("#aTop", el).onclick = () => { usedHelp(); pick = top.cards.slice(); draw(); };
   $("#aNo", el).onclick = closeSheet;
   $("#aGo", el).onclick = () => {
@@ -921,7 +960,7 @@ function gameOver(snap) {
   const me = snap.mySeat;
   const won = pub.winner === me;
   if (snap.mode === "local" && room && room.meta) { recordLocal(pub.turnNo, pub.reveal.env, won, room.meta, room.state); store.del("local"); }
-  const q = myQuestions.length ? myQuestions.reduce((a, x) => a + (x.best > 0 ? x.got / x.best : 1), 0) / myQuestions.length : null;
+  const q = myQuality();
   const hands = pub.reveal.hands.map((h, i) => `<div class="row" style="font-size:13px;gap:6px"><i style="width:10px;height:10px;border-radius:50%;background:${SUSPECT_COLORS[pub.chars[i]]};display:inline-block"></i><b style="min-width:58px">${esc(seatName(pub, i, snap))}</b><span class="muted">${h.map(sname).join(", ")}</span></div>`).join("");
   sheet(`<h3>${pub.winner >= 0 ? (won ? "You solved it!" : esc(seatName(pub, pub.winner, snap)) + " solved it") : "Nobody solved it"}</h3>
     <div class="row" style="justify-content:center;gap:8px;margin:6px 0 10px">${pub.reveal.env.map((c, k) => `<div class="cardf lg turnup" style="animation-delay:${0.15 + k * 0.35}s">${cardSvg(settings.edition, c)}${cardBackHtml()}</div>`).join("")}</div>
@@ -1054,7 +1093,7 @@ function quitGame() {
   if (room && room.mode === "local" && room.meta && !room.state.over) recordLocal(room.state.turnNo, room.state.env, false, room.meta, room.state);
   store.del("local");
   if (room && room.close) room.close();
-  if (snapNow && snapNow.mode === "online" && online) online.leave();
+  if (snapNow && snapNow.mode === "online" && online) { if (Profile) Profile.abandon("online"); online.leave(); }
   setupView();
   showTab("play", false);
 }
@@ -1075,6 +1114,7 @@ function onlineView() {
   play.innerHTML = `<div class="setup-wrap"><div class="hero">${logoSvg()}<p>Play with friends on their own phones.</p></div>
     <div class="panel stack">
       <div><div class="label">Your name</div><input type="text" id="oName" maxlength="20" value="${esc(name)}" placeholder="Name"></div>
+      ${Profile ? Profile.challengeHTML() : ""}
       <button class="btn primary" id="oCreate">Create a room</button>
       <div class="row"><input type="text" id="oCode" maxlength="5" placeholder="Code" style="text-transform:uppercase;letter-spacing:.2em"><button class="btn" id="oJoin">Join</button></div>
       <p class="muted" style="margin:0;font-size:13px">Room size and your suspect come from the Play screen. Empty seats become computers.</p>
@@ -1147,7 +1187,7 @@ function settingsView() {
   $("#sFaceUp", el).onchange = (e) => { settings.faceUp = e.target.checked; saveSettings(); };
   $("#sQuick", el).onchange = (e) => { settings.quick = e.target.checked; saveSettings(); };
   const q = $("#sQuit", el);
-  if (q) q.onclick = () => sheet(`<h3>${snapNow.mode === "online" ? "Leave this room?" : "Quit this game?"}</h3><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="qYes">${snapNow.mode === "online" ? "Leave" : "Quit"}</button></div>`,
+  if (q) q.onclick = () => isChal() ? Profile.confirmQuit(slotNow()).then((y) => { if (y) quitGame(); }) : sheet(`<h3>${snapNow.mode === "online" ? "Leave this room?" : "Quit this game?"}</h3><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancel</button><button class="btn danger" id="qYes">${snapNow.mode === "online" ? "Leave" : "Quit"}</button></div>`,
     (s) => { $("[data-close]", s).onclick = closeSheet; $("#qYes", s).onclick = quitGame; });
   $("#sReset", el).onclick = () => { store.set("record", { w: 0, l: 0 }); try { Profile.reset(); } catch (e) {} paintMe(); toast("Record reset"); };
   $("#sRules", el).onclick = () => openRules();
@@ -1166,8 +1206,8 @@ function settingsView() {
 // My stats, achievements and the Daily game (shared _profile kit; everything stays on this device)
 try {
   Profile.init({
-    game: "clue", levels: PF_LEVELS, achievements: achievements(),
-    modes: { help: { name: "Computers, with help" }, online: { hide: true }, friends: { hide: true } },
+    game: "clue", levels: PF_LEVELS, achievements: achievements(), log: LOG,
+    modes: { help: { name: "Computers, with help" }, online: { name: "Online" }, friends: { hide: true } },
     daily: { title: "Daily game", onPlay: () => startDaily() },
     onChange: (what) => { if (what === "me" || what === "import" || what === "result" || what === "reset") paintMe(); },
   });
@@ -1178,8 +1218,8 @@ try {
     const day = Profile.daily.date();
     let w = Math.min(rec.w, 200), l = Math.min(rec.l, 200);
     while (w > 0 || l > 0) {   // interleaved, so moving them in doesn't invent a winning streak
-      if (l > 0) { l--; Profile.recordResult({ mode: "computer", level: null, won: false, date: day, quiet: true }); }
-      if (w > 0) { w--; Profile.recordResult({ mode: "computer", level: null, won: true, date: day, quiet: true }); }
+      if (l > 0) { l--; Profile.recordResult({ mode: "computer", level: null, won: false, date: day, quiet: true, log: false }); }
+      if (w > 0) { w--; Profile.recordResult({ mode: "computer", level: null, won: true, date: day, quiet: true, log: false }); }
     }
   }
 } catch (e) { console.warn("profile", e); }

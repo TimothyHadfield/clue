@@ -29,6 +29,17 @@ export const achievements = () => [
 /** Today's Daily game: the same deal for everyone that day, 4 players, you as Miss Scarlet, 3 Hard computers, Clue rules. */
 export const DAILY = { players: 4, me: 0, level: 2, rules: "classic" };
 
+/** Names for the Stats tab (the game log, kit 2.0). */
+export const LOG = { roundsName: "Your turns", note: "No undo, odds or best question. Quitting is a loss.",
+  x: { asked: { name: "Questions asked", dp: 1 }, quality: { name: "Question quality", pct: true }, left: { name: "Answers still possible", dp: 1 },
+    missed: { name: "Wrong accusations", pct: true }, shown: { name: "Cards you showed", dp: 1 } } };
+/** One game's own numbers. st = the public view or the whole state; me = your seat; left = answers your notes still allowed at the end. */
+export function logDetails(st, me, { myTurns, quality, left } = {}) {
+  const mine = st.log.filter((r) => r.by === me), acc = mine.filter((r) => r.t === "accuse");
+  return { rounds: myTurns || Math.ceil(st.turnNo / st.n), players: st.n, seat: me + 1,
+    x: { asked: mine.filter((r) => r.t !== "accuse").length, quality, left: left > 0 ? left : null, missed: acc.some((r) => !r.correct) ? 1 : 0, shown: st.log.filter((r) => r.shower === me).length } };
+}
+
 /**
  * A finished (or quit) local game → Profile.recordResult input.
  * helped: Undo or Best question / Best guess was used → "with help", not rated.
