@@ -2,7 +2,7 @@
 import "./fx.js";
 import { eventsFor, perform, defineSounds, DEAL_AT, DEAL_GAP } from "./sfx.js";
 import { game, movesFor, canPassage, canSuggestHere } from "./game.js";
-import { createOnline } from "./online.js?v=a3d0418b";
+import { createOnline, findPlayers } from "./online.js?v=9e5f984d";
 import { EDITIONS, RULESETS, SUSPECT_COLORS, cardName, shortName } from "./cards.js";
 import { cardSvg, cardBackHtml, weaponSvg, roomSvg, pawnSvg, dieHtml, logoSvg } from "./art.js";
 import { boardSvg, roomHitPaths, placeXY, tokenSvg, weaponPieceSvg, walkPath, ROOMS } from "./boardview.js";
@@ -1105,6 +1105,7 @@ function getOnline() {
   }
   return online;
 }
+findPlayers({ online: () => getOnline(), code: "#oCode", join: "#oJoin", create: "#oCreate" });
 function onlineView() {
   if (COACH) COACH.closeOffer(); // the first-visit card must not cover the online form or the room code
   if (room && room.close) room.close();
@@ -1132,7 +1133,7 @@ function onlineView() {
   $("#oJoin").onclick = async () => {
     const nm = $("#oName").value.trim() || "Player"; store.set("name", nm);
     const code = $("#oCode").value.trim().toUpperCase();
-    if (code.length !== 5) { toast("Codes are 5 letters"); return; }
+    if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { toast("Type the room code"); return; }
     $("#oJoin").disabled = true;
     const r = await getOnline().joinRoom(code, nm);
     if (!r.ok) { toast(r.message || "Couldn't join that room"); const b = $("#oJoin"); if (b) { b.disabled = false; b.textContent = "Join"; } }
