@@ -70,7 +70,7 @@ Animations off adds `html.fx-still` (all CSS animations/transitions off) and tok
 
 ## Traps
 - 2026-12-01: the first-visit coach card covered the room code in the online lobby; `onlineView` and `lobbyView` close it.
-- **2026-12-30: profile kit 2.4.2** (build 25), files swapped only: the phone's Back closes My stats instead of leaving the site. Games between friends aren't wired here, so that part of the kit stays off.
+- **2026-12-30: profile kit 2.4.2 + shared `online.js` a77165e1** (build 26; a winner who leaves a finished online game keeps their name), files swapped only: the phone's Back closes My stats instead of leaving the site. Games between friends aren't wired here, so that part of the kit stays off.
 - **2026-12-30: game-pwa kit 1.5.0** (build 23): the "New version" check no longer fires on a deploy that didn't happen. A newer server date is only a hint now; the live files must really differ (`js/pwa.js`, `sw.js`, `tools/pwa-check.mjs` copied unchanged).
 - **Kit sweep 2026-10-28:** game-coach 1.2.0 + game-pwa 1.4.0 copied (pwa data-version 16). The offer now uses `place:"auto", avoid:["#go"]`; the old style.css top-offer rule and local rules-link colour were removed (the kit does both; links measured #2a4f9e). Line 104's note about style.css moving the offer is superseded.
 - **Kits re-copied 2026-10-27 (kitfix):** game-coach 1.1.0 (rules tabs wrap instead of scrolling sideways; a note beside a tall target keeps title + 2 lines + buttons) and game-pwa 1.3.0 (`data-extra` on the pwa.js tag caches files loaded later by script). Copies stay byte-identical to `../_coach` / `../_pwa`.
