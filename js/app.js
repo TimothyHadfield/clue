@@ -175,7 +175,7 @@ function setupView() {
   const n = settings.players;
   const used = suspectsFor(n, settings.me);
   play.innerHTML = `<div class="setup-wrap">
-    <div class="hero">${logoSvg()}<p>Find who, with what, and where — first.</p></div>
+    <div class="hero"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a>${logoSvg()}<p>Find who, with what, and where — first.</p></div>
     <div class="panel stack">
       <div><div class="label">Players ${help("Two players", "With 2 players, four cards lie face down in four rooms (the official 2-player rules). Walk into one of those rooms to look at its card.")}</div><div class="seg" id="pn">${[2, 3, 4, 5, 6].map((k) => `<button data-n="${k}" class="${k === n ? "on" : ""}">${k}</button>`).join("")}</div></div>
       <div><div class="label">You are</div><div class="who" id="pme">${[0, 1, 2, 3, 4, 5].map((s) => `<button data-s="${s}" class="${s === settings.me ? "on" : used.includes(s) ? "" : "off"}">${pawnSvg(s, 30)}${E().short[s]}</button>`).join("")}</div></div>
@@ -549,7 +549,7 @@ function renderPlayers(snap) {
     const backs = i === snap.mySeat ? "" : `<span class="backs" style="--n:${n}">${Array.from({ length: n }, (_, k) => `<i style="--k:${k - (n - 1) / 2}"></i>`).join("")}</span>`;
     return `<div class="${cls}${away ? " away" : ""}" data-seat="${i}" title="${esc(full)} · ${n} cards"${ctl}>${backs}<span class="plate"><i style="background:${SUSPECT_COLORS[c]}"></i><span class="nm">${esc(label)}${away ? " ·off" : ""}</span></span></div>`;
   };
-  $("#players").innerHTML = others.map(seat).join("") + `<button class="notepad-btn" id="notesBtn" aria-label="Notes"><span>Notes</span></button>`;
+  $("#players").innerHTML = `<a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a>` + others.map(seat).join("") + `<button class="notepad-btn" id="notesBtn" aria-label="Notes"><span>Notes</span></button>`;
   $("#meSeat").innerHTML = (snap.mySeat >= 0 ? seat(snap.mySeat) : "") + (isChal() ? Profile.markHTML(slotNow()) : "");
   $("#notesBtn").onclick = () => { gameEl.classList.add("notesopen"); pushLayer("notes"); };
   $$("#players [data-away]").forEach((el) => (el.onclick = () => handOver(+el.dataset.seat)));
@@ -1112,7 +1112,7 @@ function onlineView() {
   room = null; gameEl = null; view = "onlineForm";
   pushLayer("online");
   const name = store.get("name", "");
-  play.innerHTML = `<div class="setup-wrap"><div class="hero">${logoSvg()}<p>Play with friends on their own phones.</p></div>
+  play.innerHTML = `<div class="setup-wrap"><div class="hero"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a>${logoSvg()}<p>Play with friends on their own phones.</p></div>
     <div class="panel stack">
       <div><div class="label">Your name</div><input type="text" id="oName" maxlength="20" value="${esc(name)}" placeholder="Name"></div>
       ${Profile ? Profile.challengeHTML() : ""}

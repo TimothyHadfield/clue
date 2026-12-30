@@ -486,3 +486,11 @@ html.fx-still *, html.fx-still *::before, html.fx-still *::after { animation: no
 /* rules sheet: videos as a short list */
 .coach-rules-body ul.vids { padding-left: 18px; margin: 6px 0; }
 .coach-rules-body ul.vids li { margin: 6px 0; }
+/* the game's icon at the top left: opens the menu of all games (on a laptop the menu on the edge has it) */
+.hub { position: relative; flex: none; display: block; width: 26px; height: 26px; }
+.hub img { display: block; width: 26px; height: 26px; border-radius: 6px; }
+.hub::after { content: ""; position: absolute; inset: -8px -10px -8px -8px; }
+.hero { position: relative; } .hero .hub { position: absolute; left: 0; top: 0; z-index: 2; }
+.players .hub { align-self: center; }
+@media (min-width: 900px) { .hub { display: none; } }
+@media (max-width: 380px) { .players .pl .plate { padding: 1px 5px 1px 3px; gap: 3px; } }
