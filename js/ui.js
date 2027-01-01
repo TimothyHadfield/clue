@@ -64,7 +64,7 @@ let worker = null, wid = 0;
 const pending = new Map();
 export function askSolver(payload) {
   if (!worker) {
-    worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("./worker.js?v=1", import.meta.url), { type: "module" });
     worker.onmessage = (e) => { const f = pending.get(e.data.id); if (f) { pending.delete(e.data.id); f(e.data); } };
     worker.onerror = (e) => { console.warn("solver worker", e.message); };
   }

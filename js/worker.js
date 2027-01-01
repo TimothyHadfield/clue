@@ -1,5 +1,5 @@
 // Runs the solver off the main thread so the board never stutters.
-import { solve, rankSuggestions, envEntropy, mulberry32 } from "./solver.js";
+import { solve, rankSuggestions, envEntropy, mulberry32 } from "./solver.js?v=1";
 
 self.onmessage = (e) => {
   const { id, n, sizes, facts, rank } = e.data;

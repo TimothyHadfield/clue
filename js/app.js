@@ -1,21 +1,21 @@
 /* Clue — the page. Play (you + computers, or online), Notepad (real table), Learn, Settings. */
-import "./fx.js";
-import { eventsFor, perform, defineSounds, DEAL_AT, DEAL_GAP } from "./sfx.js";
-import { game, movesFor, canPassage, canSuggestHere } from "./game.js";
-import { createOnline, findPlayers } from "./online.js?v=b68202f2";
-import { EDITIONS, RULESETS, SUSPECT_COLORS, cardName, shortName } from "./cards.js";
-import { cardSvg, cardBackHtml, weaponSvg, roomSvg, pawnSvg, dieHtml, logoSvg } from "./art.js";
-import { boardSvg, roomHitPaths, placeXY, tokenSvg, weaponPieceSvg, walkPath, ROOMS } from "./boardview.js";
-import { reach, PASSAGE, idx, rc, DOOR_LIST, STEPS_TO_ROOM } from "./board.js";
-import { makeZoom } from "./zoom.js";
-import { seatView, toTable } from "./knowledge.js";
-import { LEVELS } from "./ai.js";
-import { initNotepad, refreshNotepad } from "./notepad.js";
-import { $, $$, esc, store, settings, saveSettings, toast, sheet, closeSheet, sheetOpen, pushLayer, popLayer, takeOwnBack, pct, heat, help, askSolver } from "./ui.js";
-import { initLearn } from "./learn.js";
+import "./fx.js?v=1";
+import { eventsFor, perform, defineSounds, DEAL_AT, DEAL_GAP } from "./sfx.js?v=1";
+import { game, movesFor, canPassage, canSuggestHere } from "./game.js?v=1";
+import { createOnline, findPlayers } from "./online.js?v=e980ca45";
+import { EDITIONS, RULESETS, SUSPECT_COLORS, cardName, shortName } from "./cards.js?v=1";
+import { cardSvg, cardBackHtml, weaponSvg, roomSvg, pawnSvg, dieHtml, logoSvg } from "./art.js?v=1";
+import { boardSvg, roomHitPaths, placeXY, tokenSvg, weaponPieceSvg, walkPath, ROOMS } from "./boardview.js?v=1";
+import { reach, PASSAGE, idx, rc, DOOR_LIST, STEPS_TO_ROOM } from "./board.js?v=1";
+import { makeZoom } from "./zoom.js?v=1";
+import { seatView, toTable } from "./knowledge.js?v=1";
+import { LEVELS } from "./ai.js?v=1";
+import { initNotepad, refreshNotepad } from "./notepad.js?v=1";
+import { $, $$, esc, store, settings, saveSettings, toast, sheet, closeSheet, sheetOpen, pushLayer, popLayer, takeOwnBack, pct, heat, help, askSolver } from "./ui.js?v=1";
+import { initLearn } from "./learn.js?v=1";
 import { LEVEL_IDS, LEVELS as PF_LEVELS, achievements, result as pfResult, DAILY, LOG, logDetails } from "./clue-profile.js?v=21";
-import { tutorialSteps, rulesSheet, TUTORIAL } from "./tutorial.js";
-import { revealScene } from "./reveal.js";
+import { tutorialSteps, rulesSheet, TUTORIAL } from "./tutorial.js?v=1";
+import { revealScene } from "./reveal.js?v=1";
 const Profile = window.Profile, COACH = window.COACH;
 
 // sounds, celebrations and animations (all switchable in Settings → Sound & effects)
@@ -50,7 +50,7 @@ window.addEventListener("popstate", () => {
   if (sheetOpen()) { if (o.dataset.lock === "1") pushLayer("sheet"); else closeSheet(true); return; }
   if (gameEl && gameEl.classList.contains("notesopen")) { gameEl.classList.remove("notesopen"); return; }
   // Back from the online form (or the lobby you reached from it) goes back to the Play setup
-  if (view === "onlineForm") { setupView(); showTab("play", false); return; }
+  if (view === "onlineForm") { cancelJoin(); setupView(); showTab("play", false); return; }
   if (view === "lobby") { if (online) online.leave(); setupView(); showTab("play", false); return; }
   showTab(location.hash.slice(1), false);
 });
@@ -1105,6 +1105,9 @@ function getOnline() {
   }
   return online;
 }
+let joining = false;   // a friend's host has been asked for a seat and hasn't answered yet
+/** Back out of the online form while that is so: the join stops. */
+function cancelJoin() { if (joining) online.leave(); }
 findPlayers({ online: () => getOnline(), code: "#oCode", join: "#oJoin", create: "#oCreate" });
 function onlineView() {
   if (COACH) COACH.closeOffer(); // the first-visit card must not cover the online form or the room code
@@ -1121,7 +1124,7 @@ function onlineView() {
       <p class="muted" style="margin:0;font-size:13px">Room size and your suspect come from the Play screen. Empty seats become computers.</p>
       <button class="btn ghost" id="oBack">Back</button>
     </div></div>`;
-  $("#oBack").onclick = () => { setupView(); popLayer(); };
+  $("#oBack").onclick = () => { cancelJoin(); setupView(); popLayer(); };
   $("#oCreate").onclick = async () => {
     const nm = $("#oName").value.trim() || "Player"; store.set("name", nm);
     const chars = suspectsFor(settings.players, settings.me);
@@ -1135,8 +1138,10 @@ function onlineView() {
     const code = $("#oCode").value.trim().toUpperCase();
     if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { toast("Type the room code"); return; }
     $("#oJoin").disabled = true;
+    joining = true;
     const r = await getOnline().joinRoom(code, nm);
-    if (!r.ok) { toast(r.message || "Couldn't join that room"); const b = $("#oJoin"); if (b) { b.disabled = false; b.textContent = "Join"; } }
+    joining = false;
+    if (!r.ok) { if (!r.left) toast(r.message || "Couldn't join that room"); const b = $("#oJoin"); if (b) { b.disabled = false; b.textContent = "Join"; } }
   };
 }
 function lobbyView(snap) {

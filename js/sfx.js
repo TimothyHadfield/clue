@@ -1,7 +1,7 @@
 /* Clue's sounds and effects: turns two public snapshots into game events, maps each event to
    sounds (paced with the board's own animations), and plays them through FX (js/fx.js).
    Online and local games both go through here, so every player hears the same table. */
-import { walkPath } from "./boardview.js";
+import { walkPath } from "./boardview.js?v=1";
 
 /** Clue's own synthesised sounds, on top of fx.js's palette. */
 export function defineSounds(FX) {

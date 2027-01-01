@@ -1,7 +1,7 @@
 /* The case-file reveal: when a game ends, the envelope opens and its three cards slide out, drawn large,
  * before the result sheet. Original art only. Skipped with Animations off or reduced motion; a tap skips it. */
-import { cardSvg } from "./art.js";
-import { cardName } from "./cards.js";
+import { cardSvg } from "./art.js?v=1";
+import { cardName } from "./cards.js?v=1";
 
 const envelopeSvg = () => `<svg class="rv-env" viewBox="0 0 220 150" aria-hidden="true">
   <rect x="4" y="10" width="212" height="136" rx="6" fill="#c9a66b" stroke="#6b4e24" stroke-width="2.5"/>

@@ -4,7 +4,7 @@
  * Scarlet, Mustard, White, Green, Peacock, Plum.
  * Doors are listed separately: [room, room cell r,c, hallway cell r,c].  */
 
-import { BOARD_TEXT, DOORS, PASSAGES } from "./board-data.js";
+import { BOARD_TEXT, DOORS, PASSAGES } from "./board-data.js?v=1";
 
 export const W = 24, H = 25;
 export const ROOM_LETTERS = "KBCDILOHS"; // same order as the room cards

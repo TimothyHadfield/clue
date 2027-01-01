@@ -9,9 +9,9 @@
  * token of suspect chars[i]. All six tokens are on the board every game.
  * ==========================================================================*/
 
-import { reach, STARTS, PASSAGE, DOOR_ROOMS } from "./board.js";
-import { handSizes } from "./knowledge.js";
-import { botAction } from "./ai.js";
+import { reach, STARTS, PASSAGE, DOOR_ROOMS } from "./board.js?v=1";
+import { handSizes } from "./knowledge.js?v=1";
+import { botAction } from "./ai.js?v=1";
 
 export const MIN = 2, MAX = 6;   // 2 players only with the four room cards (Hasbro 2016/2023 two-player game)
 

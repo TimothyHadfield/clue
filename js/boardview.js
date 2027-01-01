@@ -1,7 +1,7 @@
 /* Draws the board as one SVG (1 unit = 1 square) and moves the pieces on it. */
-import { W, H, cell, isHall, idx, rc, ROOM_LETTERS, DOOR_LIST, PASSAGE, NEIGH } from "./board.js";
-import { SUSPECT_COLORS, EDITIONS } from "./cards.js";
-import { WEAPON_ICON, ROOM_ICON, pawnShape } from "./art.js";
+import { W, H, cell, isHall, idx, rc, ROOM_LETTERS, DOOR_LIST, PASSAGE, NEIGH } from "./board.js?v=1";
+import { SUSPECT_COLORS, EDITIONS } from "./cards.js?v=1";
+import { WEAPON_ICON, ROOM_ICON, pawnShape } from "./art.js?v=1";
 
 // room geometry
 export const ROOMS = Array.from({ length: 9 }, () => ({ cells: [], r0: H, r1: 0, c0: W, c1: 0 }));

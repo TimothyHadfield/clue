@@ -1,9 +1,9 @@
 /* Notepad: detective notes for a REAL Clue game at the table.
  * You type in what happens; it does every deduction and shows the odds. */
-import { EDITIONS, SUSPECT_COLORS, cardName, shortName } from "./cards.js";
-import { weaponSvg, roomSvg } from "./art.js";
-import { factsFor, handSizes } from "./knowledge.js";
-import { store, settings, sheet, closeSheet, toast, askSolver, pct, heat, help } from "./ui.js";
+import { EDITIONS, SUSPECT_COLORS, cardName, shortName } from "./cards.js?v=1";
+import { weaponSvg, roomSvg } from "./art.js?v=1";
+import { factsFor, handSizes } from "./knowledge.js?v=1";
+import { store, settings, sheet, closeSheet, toast, askSolver, pct, heat, help } from "./ui.js?v=1";
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];

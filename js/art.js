@@ -1,7 +1,7 @@
 /* Original SVG art: card faces, weapon and room icons, suspect pawns.
  * Drawn from scratch; nothing copied from any published edition. */
 
-import { SUSPECT_COLORS, cardName } from "./cards.js";
+import { SUSPECT_COLORS, cardName } from "./cards.js?v=1";
 
 // 24x24 icon paths (stroke drawings)
 export const WEAPON_ICON = [

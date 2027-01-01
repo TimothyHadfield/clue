@@ -9,10 +9,10 @@
  *               it has already shown.
  * ==========================================================================*/
 
-import { propagate, solve, rankSuggestions, CAT_CARDS } from "./solver.js";
-import { seatView, recordsFor } from "./knowledge.js";
+import { propagate, solve, rankSuggestions, CAT_CARDS } from "./solver.js?v=1";
+import { seatView, recordsFor } from "./knowledge.js?v=1";
 export { recordsFor };
-import { reach, PASSAGE, STEPS_TO_ROOM, ROOM_TO_ROOM } from "./board.js";
+import { reach, PASSAGE, STEPS_TO_ROOM, ROOM_TO_ROOM } from "./board.js?v=1";
 
 export const LEVELS = ["Easy", "Medium", "Hard"];
 const cache = new Map();

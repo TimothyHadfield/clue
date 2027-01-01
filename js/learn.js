@@ -1,5 +1,5 @@
 /* Learn: the rules in short, how the notes think, and measured numbers. */
-import { help, heat } from "./ui.js";
+import { help, heat } from "./ui.js?v=1";
 
 let done = false;
 export async function initLearn(el) {
