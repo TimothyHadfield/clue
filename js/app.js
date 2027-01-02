@@ -2,7 +2,7 @@
 import "./fx.js?v=1";
 import { eventsFor, perform, defineSounds, DEAL_AT, DEAL_GAP } from "./sfx.js?v=1";
 import { game, movesFor, canPassage, canSuggestHere } from "./game.js?v=1";
-import { createOnline, findPlayers } from "./online.js?v=e980ca45";
+import { createOnline, findPlayers } from "./online.js?v=8cf0e991";
 import { EDITIONS, RULESETS, SUSPECT_COLORS, cardName, shortName } from "./cards.js?v=1";
 import { cardSvg, cardBackHtml, weaponSvg, roomSvg, pawnSvg, dieHtml, logoSvg } from "./art.js?v=1";
 import { boardSvg, roomHitPaths, placeXY, tokenSvg, weaponPieceSvg, walkPath, ROOMS } from "./boardview.js?v=1";
